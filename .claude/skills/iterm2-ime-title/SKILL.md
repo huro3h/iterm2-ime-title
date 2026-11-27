@@ -29,11 +29,11 @@ AutoLaunch はコピーではなくリンクにしている。`git pull` だけ�
 
 ## 却下した実装案
 
-- **バッジに出す**(最初の版): iTerm2 のバッジは最大幅・最大高さの枠いっぱいまで文字を拡大するので、
+- **バッジに出す**: iTerm2 のバッジは最大幅・最大高さの枠いっぱいまで文字を拡大するので、
   「かな」のような短い文字列だと巨大になる。`set_badge_max_width/height` で縮められるが、本文に被るのは変わらない。
 - **スクリプトからタイトル設定まで行う**: `LocalWriteOnlyProfile.set_title_function()` を
   `session.async_set_profile_properties()` で送ると、iTerm2 3.7.6 は `REQUEST_MALFORMED` を返す
-  (表示名を ASCII にしても同じ。`set_title_components` だけなら通る)。起動直後にこれで例外終了していた。
+  (表示名を ASCII にしても同じ。`set_title_components` だけなら通る)。
   そのためタイトルの選択は設定画面での手作業にしている。
 - **入力ソース切り替えの通知で即時更新**: 分散通知
   `com.apple.Carbon.TISNotifySelectedKeyboardInputSourceChanged` は、別スレッドで `CFRunLoopRun` しても届かない
@@ -60,7 +60,7 @@ AutoLaunch のスクリプトは iTerm2 の中で動くので、ターミナル�
 - 起動しているか: `pgrep -fl "python.*ime_title"`
 - 起動/再起動: `pkill -f "python.*AutoLaunch/ime_title.py"` のあと
   `osascript -e 'tell application "iTerm2" to launch API script named "ime_title.py"'`。
-  **改名直後は iTerm2 がスクリプト一覧を更新するまで `Script not found` になる**ので、メニューから起動してもらう。
+  **スクリプトのファイル名を変えた直後は、iTerm2 がスクリプト一覧を更新するまで `Script not found` になる**ので、メニューから起動してもらう。
 - エラーで止まる原因を見る: iTerm2 の Python で直接実行するとトレースバックが出る(iTerm2 に接続できる)。
   `"$HOME/Library/Application Support/iTerm2/uv/venvs/3.12/bin/python" ime_title.py`
   (runtime のパスは iTerm2 のバージョンで変わる)。

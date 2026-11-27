@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# 現在の入力モード(かな/英字)を、iTerm2 の各セッションのタイトルの先頭に出す。
-# プロファイルの General > Title で「入力モード付きタイトル」を選んでおく。
-# (API からセッションごとに Title Function を設定すると REQUEST_MALFORMED で拒否されるため、設定画面で選ぶ)
-# Scripts/AutoLaunch に置くと iTerm2 の起動時に自動で動く。
 import asyncio
 import ctypes
 import ctypes.util
@@ -12,15 +8,11 @@ import time
 import iterm2
 
 POLL_SECONDS = 0.03
-# Karabiner で⌘の単押しを英数(左)・かな(右)キーにしている場合に、同じ判定で入力ソースの切り替えを待たずに表示を変える。
-# その設定がない環境では、⌘を単独で押すたびに表示が一瞬だけ変わってしまうので False にする
 COMMAND_TAP_ENABLED = True
 COMMAND_TAP_LABELS = {iterm2.Keycode.COMMAND: "A", iterm2.Keycode.RIGHT_COMMAND: "あ"}
-COMMAND_TAP_SECONDS = 1.0  # Karabiner の to_if_alone の既定のタイムアウト
-# 先に変えた表示を、入力ソースが追いつくまでポーリングで戻さないための猶予
+COMMAND_TAP_SECONDS = 1.0
 TAP_HOLD_SECONDS = 0.5
 TITLE_FUNCTION_ID = "com.huro3h.ime-title"
-# タイトルの文字には色を付けられないので、入力モードごとに色付きの絵文字を前に置く
 IME_MARKS = {"あ": "⚪", "ア": "🟢", "A": "🔵"}
 HOME = os.path.expanduser("~")
 
@@ -38,7 +30,6 @@ UTF8 = 0x08000100
 
 
 def current_input_source_id():
-    # 長く動くプロセスでは、run loop を回さないと切り替えの通知が届かず古い値のままになる
     cf.CFRunLoopRunInMode(DEFAULT_MODE, 0, True)
     src = carbon.TISCopyCurrentKeyboardInputSource()
     buf = ctypes.create_string_buffer(256)
@@ -60,7 +51,6 @@ async def ime_title(
     ime=iterm2.Reference("user.ime?"),
     path=iterm2.Reference("path?"),
 ):
-    # 入力モードのあとに現在のディレクトリを出す。ホーム以下は ~ に縮める
     title = path or ""
     if title == HOME or title.startswith(HOME + "/"):
         title = "~" + title[len(HOME):]
@@ -100,14 +90,13 @@ async def main(connection):
 
     async def watch_command_taps():
         nonlocal hold_until
-        pressed = None  # 単押しの候補になっている⌘のキーコードと、押した時刻
+        pressed = None
         async with iterm2.KeystrokeMonitor(connection, advanced=True) as monitor:
             while True:
                 keystroke = await monitor.async_get()
                 if keystroke.action == iterm2.Keystroke.Action.KEY_DOWN:
                     pressed = None
                 elif keystroke.action == iterm2.Keystroke.Action.FLAGS_CHANGED:
-                    # 英数・かなキーは Keycode に定義がなく例外になるので、keycode は修飾キーの変化のときだけ読む
                     command_down = iterm2.Modifier.COMMAND in keystroke.modifiers
                     if command_down and keystroke.keycode in COMMAND_TAP_LABELS and pressed is None:
                         pressed = (keystroke.keycode, time.monotonic())
