@@ -3,6 +3,7 @@ import asyncio
 import ctypes
 import ctypes.util
 import os
+import re
 import time
 
 import iterm2
@@ -15,6 +16,9 @@ TAP_HOLD_SECONDS = 0.5
 TITLE_FUNCTION_ID = "com.huro3h.ime-title"
 IME_MARKS = {"あ": "⚪", "ア": "🟢", "A": "🔵"}
 HOME = os.path.expanduser("~")
+CLAUDE_JOB_NAMES = {"claude"}
+CLAUDE_UNTITLED = {"", "Claude Code"}
+TITLE_MARK = re.compile(r"^[^\w\s]+\s+")
 
 carbon = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/Carbon.framework/Carbon")
 cf = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
@@ -50,11 +54,25 @@ def label_for(source_id):
 async def ime_title(
     ime=iterm2.Reference("user.ime?"),
     path=iterm2.Reference("path?"),
+    job=iterm2.Reference("jobName?"),
+    terminal_title=iterm2.Reference("terminalWindowName?"),
 ):
-    title = path or ""
-    if title == HOME or title.startswith(HOME + "/"):
-        title = "~" + title[len(HOME):]
+    title = claude_title(job, terminal_title) or short_path(path)
     return f"[{IME_MARKS.get(ime, '')} {ime}] {title}" if ime else title
+
+
+def short_path(path):
+    path = path or ""
+    if path == HOME or path.startswith(HOME + "/"):
+        return "~" + path[len(HOME):]
+    return path
+
+
+def claude_title(job, terminal_title):
+    if job not in CLAUDE_JOB_NAMES:
+        return ""
+    title = TITLE_MARK.sub("", (terminal_title or "").strip())
+    return "" if title in CLAUDE_UNTITLED else title
 
 
 async def set_label(session, label):
