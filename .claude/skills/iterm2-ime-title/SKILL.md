@@ -18,8 +18,12 @@ AutoLaunch はコピーではなくリンクにしている。`git pull` だけ�
 ## 仕組み
 
 1. **タイトルプロバイダ** `ime_title`(`@iterm2.TitleProviderRPC`)を識別子 `com.huro3h.ime-title` で登録する。
-   引数に `user.ime?` `path?` の変数を参照させているので、どちらかが変わると iTerm2 が呼び直す。
+   引数に `user.ime?` `path?` `jobName?` `terminalWindowName?` の変数を参照させているので、どれかが変わると iTerm2 が呼び直す。
    `path` はシェル統合が cd のたびに送るディレクトリ。ホーム以下は `~` に縮めて出す。
+   前面のプロセス(`jobName`)が `CLAUDE_JOB_NAMES` に含まれ、Claude Code がエスケープシーケンスで送ったタイトル
+   (`terminalWindowName`)があれば、ディレクトリの代わりにそれを出す。先頭の記号(作業中を示す `✳` など)は
+   `TITLE_MARK` で落とし、まだ名前が付いていない状態(空・`Claude Code`)はディレクトリの表示のままにする。
+   前面のプロセスで判定するので、Claude Code を終えるとディレクトリの表示に戻る。
 2. 各セッションのユーザー変数 `user.ime` に `A` / `あ` / `ア` を書く。タイトルの組み立ては iTerm2 側に任せる。
 3. 入力ソースは Carbon の `TISCopyCurrentKeyboardInputSource` を ctypes で呼んで 30ms ごとに読む。
 4. ⌘の単押しを `KeystrokeMonitor(advanced=True)` の flags-changed で検出し、先回りして表示を変える。
